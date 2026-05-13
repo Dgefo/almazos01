@@ -1,0 +1,37 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Office temp
+~$*
+.~lock.*
+
+# Node (на будущее)
+node_modules/
+package-lock.json
+yarn.lock
+dist/
+build/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Logs / drafts
+*.log
+drafts/
+.scratch/
+
+# Local config
+.env
+.env.local

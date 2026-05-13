@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AlmazOS — Сенсорная операционная система</title>
+<meta name="description" content="AlmazOS — операционная система, основанная на голосе, жестах, вибрации и контексте. Когнитивное ядро UCIL.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;700&family=JetBrains+Mono:wght@300;400;500;700&family=Onest:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07080b;
+    --bg-2: #0c0e13;
+    --bg-3: #11141b;
+    --line: #1f232d;
+    --line-2: #2a2f3b;
+    --text: #e6e1d1;
+    --text-2: #a8a99f;
+    --muted: #5e616b;
+    --accent: #ff7a1a;
+    --accent-2: #ffb56b;
+    --signal: #5fd4d6;
+    --danger: #d63d3d;
+    --grid-gap: 24px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Onest', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: 300;
+    line-height: 1.5;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse at top, rgba(255, 122, 26, 0.04) 0%, transparent 50%),
+      radial-gradient(ellipse at bottom right, rgba(95, 212, 214, 0.03) 0%, transparent 50%);
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+    background-size: 80px 80px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 32px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Top bar */
+  .topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(7, 8, 11, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .topbar-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+  }
+
+  .topbar-left { display: flex; align-items: center; gap: 16px; }
+  .topbar-right { display: flex; align-items: center; gap: 24px; color: var(--text-2); }
+  .topbar-right span { display: flex; align-items: center; gap: 6px; }
+  .topbar-right .dot {
+    width: 6px; height: 6px;
+    background: var(--signal);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--signal);
+    animation: pulse-dot 2.5s infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; box-shadow: 0 0 8px var(--signal); }
+    50% { opacity: 0.4; box-shadow: 0 0 2px var(--signal); }
+  }
+
+  .logo {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 500;
+    font-size: 14px;
+    letter-spacing: 0.05em;
+    color: var(--text);
+  }
+  .logo-mark {
+    display: inline-block;
+    width: 12px; height: 12px;
+    background: var(--accent);
+    transform: rotate(45deg);
+    margin-right: 8px;
+    vertical-align: middle;
+    box-shadow: 0 0 12px rgba(255, 122, 26, 0.5);
+  }
+
+  /* Hero */
+  .hero {
+    min-height: 100vh;
+    padding: 140px 0 80px;
+    display: flex;
+    align-items: center;
+    position: relative;
+  }
+
+  .hero-content { width: 100%; }
+
+  .hero-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+    display: flex;
+    gap: 32px;
+    margin-bottom: 60px;
+    flex-wrap: wrap;
+  }
+  .hero-meta span { display: flex; align-items: center; gap: 8px; }
+  .hero-meta span::before {
+    content: '';
+    display: inline-block;
+    width: 16px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  .hero h1 {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 300;
+    font-size: clamp(48px, 11vw, 168px);
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    margin-bottom: 40px;
+  }
+
+  .hero h1 .accent {
+    font-weight: 500;
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  .hero-sub {
+    max-width: 720px;
+    font-family: 'Onest', sans-serif;
+    font-size: clamp(18px, 1.8vw, 22px);
+    font-weight: 300;
+    line-height: 1.5;
+    color: var(--text-2);
+    margin-bottom: 48px;
+  }
+  .hero-sub strong { color: var(--text); font-weight: 500; }
+
+  .hero-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 32px;
+    border-top: 1px solid var(--line);
+    padding-top: 32px;
+  }
+
+  .hero-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+    max-width: 320px;
+    line-height: 1.7;
+  }
+
+  .scroll-hint {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--text-2);
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .scroll-hint::after {
+    content: '';
+    display: block;
+    width: 1px;
+    height: 32px;
+    background: linear-gradient(to bottom, var(--accent), transparent);
+    animation: scroll-line 2s ease-in-out infinite;
+  }
+  @keyframes scroll-line {
+    0%, 100% { transform: scaleY(0.3); transform-origin: top; }
+    50% { transform: scaleY(1); transform-origin: top; }
+  }
+
+  /* Waveform decoration */
+  .waveform {
+    position: absolute;
+    right: 32px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 280px;
+    height: 200px;
+    opacity: 0.7;
+    pointer-events: none;
+  }
+  .waveform .bar {
+    fill: var(--accent);
+  }
+
+  /* Section */
+  section.block {
+    padding: 100px 0;
+    border-top: 1px solid var(--line);
+    position: relative;
+  }
+
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 64px;
+    flex-wrap: wrap;
+    gap: 24px;
+  }
+
+  .section-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-num::after {
+    content: '';
+    display: inline-block;
+    width: 48px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  .section-title {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 300;
+    font-size: clamp(36px, 5vw, 72px);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    max-width: 800px;
+  }
+
+  .section-aside {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+    text-align: right;
+  }
+
+  /* Concept text */
+  .concept-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: start;
+  }
+  @media (max-width: 880px) { .concept-grid { grid-template-columns: 1fr; gap: 32px; } }
+
+  .concept-text {
+    font-size: 19px;
+    line-height: 1.6;
+    color: var(--text-2);
+  }
+  .concept-text p + p { margin-top: 1.2em; }
+  .concept-text strong { color: var(--text); font-weight: 500; }
+
+  .concept-list {
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+  .concept-list li {
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: 24px;
+    align-items: baseline;
+  }
+  .concept-list .key {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .concept-list .val {
+    font-family: 'Onest', sans-serif;
+    font-size: 17px;
+    color: var(--text);
+  }
+  .concept-list .val em {
+    color: var(--text-2);
+    font-style: normal;
+    font-size: 14px;
+    display: block;
+    margin-top: 4px;
+  }
+
+  /* Architecture stack */
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 32px;
+  }
+
+  .stack-row {
+    position: relative;
+    padding: 28px 32px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 100px 1fr auto;
+    gap: 32px;
+    align-items: center;
+    transition: border-color 0.3s, background 0.3s;
+  }
+  .stack-row:hover {
+    border-color: var(--accent);
+    background: var(--bg-3);
+  }
+
+  .stack-row .level {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .stack-row .layer-name {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 18px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+  .stack-row .layer-desc {
+    font-size: 13px;
+    color: var(--text-2);
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .stack-row .layer-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    border: 1px solid var(--accent);
+    padding: 4px 10px;
+    border-radius: 2px;
+  }
+
+  .stack-row.highlight {
+    background: linear-gradient(90deg, rgba(255, 122, 26, 0.06), transparent);
+    border-color: rgba(255, 122, 26, 0.3);
+  }
+  .stack-row.kernel {
+    background: linear-gradient(90deg, rgba(255, 122, 26, 0.1), rgba(255, 122, 26, 0.02));
+    border-color: var(--accent);
+  }
+  .stack-row.kernel .layer-name { color: var(--accent); }
+
+  @media (max-width: 720px) {
+    .stack-row { grid-template-columns: 1fr; gap: 8px; }
+    .stack-row .layer-tag { justify-self: start; }
+  }
+
+  /* Components grid */
+  .components {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+  @media (max-width: 720px) { .components { grid-template-columns: 1fr; } }
+
+  .comp {
+    background: var(--bg);
+    padding: 40px;
+    position: relative;
+    transition: background 0.3s;
+  }
+  .comp:hover { background: var(--bg-2); }
+
+  .comp-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .comp-name {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 28px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+  .comp-role {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  .comp-text {
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text-2);
+  }
+  .comp-text ul {
+    list-style: none;
+    margin-top: 12px;
+  }
+  .comp-text li {
+    padding: 8px 0;
+    padding-left: 20px;
+    position: relative;
+    border-bottom: 1px solid var(--line);
+  }
+  .comp-text li:last-child { border-bottom: none; }
+  .comp-text li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+  }
+
+  /* UCIL modules */
+  .ucil-intro {
+    max-width: 720px;
+    font-size: 19px;
+    line-height: 1.6;
+    color: var(--text-2);
+    margin-bottom: 48px;
+  }
+  .ucil-intro strong { color: var(--text); font-weight: 500; }
+
+  .ucil-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--line);
+  }
+  @media (max-width: 880px) { .ucil-grid { grid-template-columns: 1fr; } }
+
+  .ucil-card {
+    background: var(--bg);
+    padding: 48px 32px;
+    border: 1px solid var(--line);
+    position: relative;
+    overflow: hidden;
+  }
+  .ucil-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+
+  .ucil-icon {
+    width: 56px;
+    height: 56px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--accent);
+  }
+  .ucil-icon svg { width: 28px; height: 28px; stroke: var(--accent); fill: none; stroke-width: 1.5; }
+
+  .ucil-name {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 32px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+  }
+  .ucil-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+  .ucil-text {
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text-2);
+  }
+
+  /* Principles */
+  .principles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+  @media (max-width: 880px) { .principles { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .principles { grid-template-columns: 1fr; } }
+
+  .principle {
+    background: var(--bg);
+    padding: 36px;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .principle-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+  }
+  .principle-name {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    margin: 24px 0 12px;
+  }
+  .principle-name .en {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    margin-top: 4px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-weight: 400;
+  }
+  .principle-text {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-2);
+  }
+
+  /* Interaction language */
+  .lang-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+  }
+  @media (max-width: 880px) { .lang-grid { grid-template-columns: 1fr; } }
+
+  .lang-col h3 {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 400;
+    font-size: 26px;
+    letter-spacing: -0.01em;
+    margin-bottom: 8px;
+  }
+  .lang-col .lang-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 32px;
+  }
+
+  .lang-list {
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+  .lang-list li {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .lang-list .marker {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--line-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .lang-list .marker svg { width: 18px; height: 18px; }
+  .lang-list .lang-name {
+    font-size: 15px;
+    color: var(--text);
+    font-weight: 400;
+  }
+  .lang-list .lang-fn {
+    font-size: 13px;
+    color: var(--text-2);
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Haptic wave */
+  .haptic-wave {
+    height: 24px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .haptic-wave .bar {
+    width: 3px;
+    background: var(--accent);
+    border-radius: 1px;
+  }
+  .wave-steady .bar { animation: steady 0.8s ease-in-out infinite; }
+  .wave-glitch .bar { animation: glitch 0.6s ease-in-out infinite; }
+  .wave-error .bar { animation: error 0.4s linear infinite; }
+
+  @keyframes steady {
+    0%, 100% { height: 6px; }
+    50% { height: 18px; }
+  }
+  @keyframes glitch {
+    0% { height: 6px; }
+    25% { height: 14px; }
+    35% { height: 4px; }
+    65% { height: 16px; }
+    100% { height: 6px; }
+  }
+  @keyframes error {
+    0% { height: 4px; }
+    20% { height: 22px; }
+    40% { height: 2px; }
+    60% { height: 18px; }
+    80% { height: 6px; }
+    100% { height: 14px; }
+  }
+
+  .haptic-wave .bar:nth-child(1) { animation-delay: 0s; }
+  .haptic-wave .bar:nth-child(2) { animation-delay: 0.05s; }
+  .haptic-wave .bar:nth-child(3) { animation-delay: 0.1s; }
+  .haptic-wave .bar:nth-child(4) { animation-delay: 0.15s; }
+  .haptic-wave .bar:nth-child(5) { animation-delay: 0.2s; }
+  .haptic-wave .bar:nth-child(6) { animation-delay: 0.25s; }
+  .haptic-wave .bar:nth-child(7) { animation-delay: 0.3s; }
+  .haptic-wave .bar:nth-child(8) { animation-delay: 0.35s; }
+  .haptic-wave .bar:nth-child(9) { animation-delay: 0.4s; }
+  .haptic-wave .bar:nth-child(10) { animation-delay: 0.45s; }
+
+  /* Hardware */
+  .hw-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+  @media (max-width: 880px) { .hw-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .hw-grid { grid-template-columns: 1fr; } }
+
+  .hw-card {
+    background: var(--bg);
+    padding: 32px;
+  }
+  .hw-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    margin-bottom: 16px;
+  }
+  .hw-name {
+    font-family: 'Onest', sans-serif;
+    font-weight: 500;
+    font-size: 18px;
+    margin-bottom: 8px;
+  }
+  .hw-desc {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-2);
+    line-height: 1.5;
+  }
+
+  /* Teams */
+  .teams {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+  @media (max-width: 1080px) { .teams { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 720px) { .teams { grid-template-columns: 1fr; } }
+
+  .team {
+    background: var(--bg);
+    padding: 32px 24px;
+    text-align: left;
+  }
+  .team-num {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 56px;
+    font-weight: 300;
+    letter-spacing: -0.05em;
+    color: var(--accent);
+    line-height: 0.9;
+    margin-bottom: 24px;
+  }
+  .team-name {
+    font-family: 'Onest', sans-serif;
+    font-weight: 500;
+    font-size: 16px;
+    margin-bottom: 8px;
+  }
+  .team-desc {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-2);
+    letter-spacing: 0.05em;
+    line-height: 1.5;
+  }
+
+  /* MVP */
+  .mvp-wrap {
+    background: var(--bg-2);
+    border: 1px solid var(--accent);
+    padding: 56px;
+    position: relative;
+  }
+  .mvp-wrap::before {
+    content: 'MVP';
+    position: absolute;
+    top: -12px;
+    left: 32px;
+    background: var(--bg);
+    padding: 0 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+  }
+  .mvp-grid {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 48px;
+    align-items: start;
+  }
+  @media (max-width: 720px) { .mvp-grid { grid-template-columns: 1fr; gap: 24px; } }
+
+  .mvp-title {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 400;
+    font-size: 32px;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .mvp-list {
+    list-style: none;
+  }
+  .mvp-list li {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 15px;
+  }
+  .mvp-list li:last-child { border-bottom: none; }
+  .mvp-list li::before {
+    content: '';
+    display: block;
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* Don'ts */
+  .donts {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+  @media (max-width: 720px) { .donts { grid-template-columns: 1fr; } }
+
+  .dont {
+    background: var(--bg);
+    padding: 32px;
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+  }
+  .dont-x {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--danger);
+    color: var(--danger);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    flex-shrink: 0;
+    font-size: 18px;
+  }
+  .dont-text {
+    font-size: 16px;
+    line-height: 1.5;
+    padding-top: 4px;
+  }
+
+  /* Final */
+  .final {
+    padding: 160px 0 120px;
+    text-align: left;
+  }
+  .final-quote {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 300;
+    font-size: clamp(28px, 4vw, 56px);
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    max-width: 1000px;
+    margin-bottom: 64px;
+  }
+  .final-quote em {
+    font-style: italic;
+    font-weight: 400;
+    color: var(--accent);
+  }
+
+  .final-attribution {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+    padding-top: 32px;
+    border-top: 1px solid var(--line);
+  }
+  @media (max-width: 720px) { .final-attribution { grid-template-columns: 1fr; gap: 16px; } }
+
+  .final-attribution > div h4 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .final-attribution > div p {
+    font-family: 'Onest', sans-serif;
+    font-size: 17px;
+    color: var(--text);
+  }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--line);
+    padding: 40px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .foot-inner {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  /* Fade-in on scroll */
+  .fade-in {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .fade-in.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Selection */
+  ::selection {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  /* Mobile padding adjustment */
+  @media (max-width: 640px) {
+    .container { padding: 0 20px; }
+    .topbar-inner { padding: 12px 20px; }
+    section.block { padding: 64px 0; }
+    .mvp-wrap { padding: 32px 24px; }
+    .final { padding: 80px 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-left">
+      <span class="logo"><span class="logo-mark"></span>AlmazOS</span>
+    </div>
+    <div class="topbar-right">
+      <span><span class="dot"></span>v0.1 · CONCEPT</span>
+      <span style="opacity:0.6">2026</span>
+    </div>
+  </div>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <svg class="waveform" viewBox="0 0 280 200" aria-hidden="true">
+    <g class="bar">
+      <rect class="bar" x="0" y="90" width="3" height="20"><animate attributeName="height" values="20;80;20" dur="2s" begin="0s" repeatCount="indefinite"/><animate attributeName="y" values="90;60;90" dur="2s" begin="0s" repeatCount="indefinite"/></rect>
+      <rect class="bar" x="10" y="80" width="3" height="40"><animate attributeName="height" values="40;120;40" dur="2.2s" begin="0.1s" repeatCount="indefinite"/><animate attributeName="y" values="80;40;80" dur="2.2s" begin="0.1s" repeatCount="indefinite"/></rect>
+      <rect class="bar" x="20" y="70" width="3" height="60"><animate attributeName="height" values="60;140;60" dur="1.8s" begin="0.2s" repeatCount="indefinite"/><animate attributeName="y" values="70;30;70" dur="1.8s" begin="0.2s" repeatCount="indefinite"/></rect>
+      <rect class="bar" x="30" y="85" width="3" height="30"><animate attributeName="height" values="30;100;30" dur="2.4s" begin="0.3s" repeatCount="indefinite"/><animate attributeName="y" values="85;50;85" dur="2.4s" begin="0.3s" repeatCount="indefinite"/></rect>
+      <rect class="bar" x="40" y="60" width="3" height="80"><animate attributeName="height" values="80;160;80" dur="2s" begin="0.4s" repeatCount="indefinite"/><animate attributeName="y" values="60;20;60" dur="2s" begin="0.4s" repeatCount="indefinite"/></rect>
+      <rect class="bar" x="50" y="75" width="3" height="50"><animate attributeName="height" values="50;110;50" dur="2.6s" begin="0.5s" repeatCount="indefinite"/><animate attributeName="y" values="75;45;75" dur="2.6s" begin="0.5s" repeatCount="indefinite"/></rect>
+      <rect class="bar" x="60" y="90" width="3" height="20"><animate attributeName="height" values="20;70;20" dur="2s" begin="0.6s" repeatCount="indefinite"/><animate attributeName="y" values="90;65;90" dur="2s" begin="0.6s" repeatCount="indefinite"/></rect>
+      <rect class="bar" x="70" y="80" width="3" height="40"><animate attributeName="height" values="40;130;40" dur="1.9s" begin="0.7s" repeatCount="indefinite"/><animate attributeName="y" values="80;35;80" dur="1.9s" begin="0.7s" repeatCount="indefinite"/></rect>
+      <rect class="bar" x="80" y="70" width="3" height="60"><animate attributeName="height" values="60;120;60" dur="2.1s" begin="0.8s" repeatCount="indefinite"/><animate attributeName="y" values="70;40;70" dur="2.1s" begin="0.8s" repeatCount="indefinite"/></rect>
+      <rect class="bar" x="90" y="65" width="3" height="70"><animate attributeName="height" values="70;150;70" dur="2.3s" begin="0.9s" repeatCount="indefinite"/><animate attributeName="y" values="65;25;65" dur="2.3s" begin="0.9s" repeatCount="indefinite"/></rect>
+      <rect class="bar" x="100" y="85" width="3" height="30"><animate attributeName="height" values="30;90;30" dur="2s" begin="1.0s" repeatCount="indefinite"/><animate attributeName="y" values="85;55;85" dur="2s" begin="1.0s" repeatCount="indefinite"/></rect>
+      <rect class="bar" x="110" y="75" width="3" height="50"><animate attributeName="height" values="50;110;50" dur="2.5s" begin="1.1s" repeatCount="indefinite"/><animate attributeName="y" values="75;45;75" dur="2.5s" begin="1.1s" repeatCount="indefinite"/></rect>
+      <rect class="bar" x="120" y="90" width="3" height="20"><animate attributeName="height" values="20;60;20" dur="1.8s" begin="1.2s" repeatCount="indefinite"/><animate attributeName="y" values="90;70;90" dur="1.8s" begin="1.2s" repeatCount="indefinite"/></rect>
+      <rect class="bar" x="130" y="80" width="3" height="40"><animate attributeName="height" values="40;100;40" dur="2.2s" begin="1.3s" repeatCount="indefinite"/><animate attributeName="y" values="80;50;80" dur="2.2s" begin="1.3s" repeatCount="indefinite"/></rect>
+      <rect class="bar" x="140" y="70" width="3" height="60"><animate attributeName="height" values="60;140;60" dur="2s" begin="1.4s" repeatCount="indefinite"/><animate attributeName="y" values="70;30;70" dur="2s" begin="1.4s" repeatCount="indefinite"/></rect>
+    </g>
+  </svg>
+
+  <div class="container hero-content">
+    <div class="hero-meta">
+      <span>Project / 2026</span>
+      <span>Status / Concept</span>
+      <span>Type / Operating System</span>
+      <span>Author / Евгений</span>
+    </div>
+
+    <h1>
+      Almaz<span class="accent">OS</span>
+    </h1>
+
+    <p class="hero-sub">
+      Сенсорная операционная система, в которой <strong>голос</strong> — основной интерфейс, <strong>жесты</strong> — вспомогательный, а <strong>вибрация</strong> — обратная связь. Когнитивное ядро <strong>UCIL</strong>, сенсорная архитектура <strong>Kinect</strong>, работа как единый живой организм.
+    </p>
+
+    <div class="hero-bottom">
+      <div class="hero-tag">
+        // Инструмент, а не гаджет.<br>
+        // Работает как топор в руке, движение в кунг-фу, продолжение тела.
+      </div>
+      <div class="scroll-hint">Концепт ниже</div>
+    </div>
+  </div>
+</section>
+
+<!-- 01 / КОНЦЕПЦИЯ -->
+<section class="block" id="concept">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-num">01 / Концепция</div>
+        <h2 class="section-title">Не смотри —<br>действуй.</h2>
+      </div>
+      <div class="section-aside">Project.Vision<br>Doc.01</div>
+    </div>
+
+    <div class="concept-grid">
+      <div class="concept-text">
+        <p>
+          Современные устройства застряли в визуальной парадигме: экраны, иконки, меню, требующие внимания и рук. AlmazOS строится вокруг другой логики — <strong>сенсорной среды</strong>, где интерфейс становится продолжением тела, а не источником отвлечения.
+        </p>
+        <p>
+          Цель проекта — создать операционную систему нового типа, работающую через голос, жесты, вибрацию и контекст. Без зависимости от экрана. Без перегрузки вниманием. Без визуального шума.
+        </p>
+        <p>
+          Это не «ещё один ассистент». Это <strong>цифровая нервная система</strong>, в которой каждый сенсор, каждый модуль и каждое приложение подчинены одной задаче — быть инструментом в руке.
+        </p>
+      </div>
+
+      <ul class="concept-list">
+        <li><span class="key">Голос</span><span class="val">основной интерфейс<em>речь как естественная команда</em></span></li>
+        <li><span class="key">Жесты</span><span class="val">вспомогательный канал<em>движение тела как ввод</em></span></li>
+        <li><span class="key">Вибрация</span><span class="val">тактильная обратная связь<em>HSF — Haptic Speech Feedback</em></span></li>
+        <li><span class="key">Контекст</span><span class="val">постоянный слой<em>непрерывная карта намерений</em></span></li>
+        <li><span class="key">UCIL</span><span class="val">когнитивный модуль<em>Binder · ClearScale · ContiMap</em></span></li>
+        <li><span class="key">Ядро</span><span class="val">AlmazOS Kernel<em>маршрутизация и синхронизация</em></span></li>
+        <li><span class="key">Сенсор</span><span class="val">Kinect-модуль<em>зрение, жесты, пространство</em></span></li>
+        <li><span class="key">Интеллект</span><span class="val">Copilot<em>намерение → действие</em></span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 02 / АРХИТЕКТУРА -->
+<section class="block" id="architecture">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-num">02 / Архитектура</div>
+        <h2 class="section-title">Слой за слоем.</h2>
+      </div>
+      <div class="section-aside">Stack.Diagram<br>Doc.02</div>
+    </div>
+
+    <div class="stack">
+      <div class="stack-row">
+        <div class="level">L7</div>
+        <div>
+          <div class="layer-name">Application Layer</div>
+          <div class="layer-desc">Voice Apps · Messaging · Translation · Productivity</div>
+        </div>
+        <div class="layer-tag">APP</div>
+      </div>
+      <div class="stack-row">
+        <div class="level">L6</div>
+        <div>
+          <div class="layer-name">Interaction Layer</div>
+          <div class="layer-desc">Voice Shell · Gesture API · HSF Engine · Intent API</div>
+        </div>
+        <div class="layer-tag">UX</div>
+      </div>
+      <div class="stack-row">
+        <div class="level">L5</div>
+        <div>
+          <div class="layer-name">Cognitive Layer</div>
+          <div class="layer-desc">Copilot · Azure Speech · Semantic Index</div>
+        </div>
+        <div class="layer-tag">AI</div>
+      </div>
+      <div class="stack-row highlight">
+        <div class="level">L4</div>
+        <div>
+          <div class="layer-name">UCIL Cognitive Layer</div>
+          <div class="layer-desc">Binder · ClearScale · ContiMap</div>
+        </div>
+        <div class="layer-tag">UCIL</div>
+      </div>
+      <div class="stack-row kernel">
+        <div class="level">L3</div>
+        <div>
+          <div class="layer-name">AlmazOS Kernel</div>
+          <div class="layer-desc">Core scheduling · signal routing · synchronization</div>
+        </div>
+        <div class="layer-tag">CORE</div>
+      </div>
+      <div class="stack-row">
+        <div class="level">L2</div>
+        <div>
+          <div class="layer-name">Sensor Fusion Layer</div>
+          <div class="layer-desc">Kinect Core · Mic Array · IMU · Noise Model · DSP</div>
+        </div>
+        <div class="layer-tag">FUSION</div>
+      </div>
+      <div class="stack-row">
+        <div class="level">L1</div>
+        <div>
+          <div class="layer-name">Hardware Layer</div>
+          <div class="layer-desc">Haptics · AI SoC · Depth Sensor · Mics</div>
+        </div>
+        <div class="layer-tag">HW</div>
+      </div>
+      <div class="stack-row" style="opacity: 0.6">
+        <div class="level">L0</div>
+        <div>
+          <div class="layer-name">Quantum Acceleration Layer</div>
+          <div class="layer-desc">Optional — Q-Binder · Q-ContiMap · Q-Intent</div>
+        </div>
+        <div class="layer-tag">OPT</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 / КОМПОНЕНТЫ -->
+<section class="block" id="components">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-num">03 / Основные компоненты</div>
+        <h2 class="section-title">Четыре системы<br>в одном организме.</h2>
+      </div>
+      <div class="section-aside">Core.Modules<br>Doc.03</div>
+    </div>
+
+    <div class="components">
+      <div class="comp">
+        <div class="comp-num">2.1</div>
+        <div class="comp-name">AlmazOS Kernel</div>
+        <div class="comp-role">Нервная система устройства</div>
+        <div class="comp-text">
+          Маршрутизация сигналов, управление сенсорами, синхронизация модулей, работа в реальном времени.
+          <ul>
+            <li>Маршрутизация сигналов</li>
+            <li>Управление сенсорами</li>
+            <li>Синхронизация модулей</li>
+            <li>Работа в реальном времени</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="comp">
+        <div class="comp-num">2.2</div>
+        <div class="comp-name">UCIL Cognitive Layer</div>
+        <div class="comp-role">Когнитивный слой</div>
+        <div class="comp-text">
+          Три модуля, отвечающих за смысл, чистоту и непрерывность контекста.
+          <ul>
+            <li>Binder — связывает смыслы</li>
+            <li>ClearScale — очищает шум</li>
+            <li>ContiMap — строит карту контекста</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="comp">
+        <div class="comp-num">2.3</div>
+        <div class="comp-name">Voice-Kinect Interaction</div>
+        <div class="comp-role">Сенсорный язык интерфейса</div>
+        <div class="comp-text">
+          Полный язык взаимодействия — речь, движение, тактильный сигнал.
+          <ul>
+            <li>Голосовой интерфейс</li>
+            <li>Жестовый интерфейс</li>
+            <li>Вибрационный язык (HSF)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="comp">
+        <div class="comp-num">2.4</div>
+        <div class="comp-name">Quantum Acceleration</div>
+        <div class="comp-role">Опционально, но желательно</div>
+        <div class="comp-text">
+          Ускоряет когнитивные операции в системах с большим контекстом.
+          <ul>
+            <li>Анализ намерений</li>
+            <li>Фильтрация шума</li>
+            <li>Предсказание жестов</li>
+            <li>Построение контекста</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 / UCIL -->
+<section class="block" id="ucil">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-num">04 / UCIL</div>
+        <h2 class="section-title">Когнитивный<br>слой проекта.</h2>
+      </div>
+      <div class="section-aside">Cognitive.Modules<br>Doc.04</div>
+    </div>
+
+    <p class="ucil-intro">
+      UCIL — это <strong>метод организации смысла</strong>. Не сайт, не приложение, не интерфейс. Это архитектура, на которой строится всё мышление системы. Три модуля работают параллельно и непрерывно.
+    </p>
+
+    <div class="ucil-grid">
+      <div class="ucil-card">
+        <div class="ucil-icon">
+          <svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8 6 L16 6 M6 8 L6 16 M18 8 L18 16 M8 18 L16 18 M8 8 L16 16 M16 8 L8 16"/></svg>
+        </div>
+        <div class="ucil-name">Binder</div>
+        <div class="ucil-tag">Semantic Binding Engine</div>
+        <div class="ucil-text">
+          Связывает разрозненные элементы информации в единый смысловой узел. Объединяет голосовые команды в цель, связывает жесты и речь, формирует пакеты намерений. Видит цепочку там, где другая система видит набор команд.
+        </div>
+      </div>
+
+      <div class="ucil-card">
+        <div class="ucil-icon">
+          <svg viewBox="0 0 24 24"><path d="M2 12 Q5 4, 8 12 T14 12 T20 12 M2 12 L22 12" stroke-dasharray="2 2"/><path d="M2 12 Q5 8, 8 12 T14 12 T20 12"/></svg>
+        </div>
+        <div class="ucil-name">ClearScale</div>
+        <div class="ucil-tag">Noise Reduction · Meaning Amplification</div>
+        <div class="ucil-text">
+          Очищает входящие данные от шума — физического и смыслового — и усиливает значимые элементы. Фильтрует речевой мусор, выделяет ключевые смыслы, подавляет второстепенное. Делает работу в шумной среде возможной.
+        </div>
+      </div>
+
+      <div class="ucil-card">
+        <div class="ucil-icon">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6"/><rect x="15" y="3" width="6" height="6"/><rect x="3" y="15" width="6" height="6"/><rect x="15" y="15" width="6" height="6"/><path d="M9 6 L15 6 M6 9 L6 15 M18 9 L18 15 M9 18 L15 18 M9 9 L15 15"/></svg>
+        </div>
+        <div class="ucil-name">ContiMap</div>
+        <div class="ucil-tag">Continuous Context Mapping</div>
+        <div class="ucil-text">
+          Создаёт непрерывную карту контекста, объединяя голос, жесты, вибрацию, положение тела, историю диалога и намерения. Отслеживает контекст в реальном времени, предсказывает следующий шаг, адаптирует поведение системы.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 / ПРИНЦИПЫ -->
+<section class="block" id="principles">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-num">05 / Принципы разработки</div>
+        <h2 class="section-title">Шесть правил.<br>Без исключений.</h2>
+      </div>
+      <div class="section-aside">Design.Principles<br>Doc.05</div>
+    </div>
+
+    <div class="principles">
+      <div class="principle">
+        <div class="principle-num">3.1</div>
+        <div>
+          <div class="principle-name">Без взгляда<span class="en">Zero-Look</span></div>
+          <div class="principle-text">Система должна работать без экрана. Пользователь не обязан смотреть на устройство, чтобы им управлять.</div>
+        </div>
+      </div>
+      <div class="principle">
+        <div class="principle-num">3.2</div>
+        <div>
+          <div class="principle-name">Намерение<span class="en">Intent-First</span></div>
+          <div class="principle-text">Приложения реагируют на смысл, а не на команды. «Что я хочу», а не «какую кнопку нажать».</div>
+        </div>
+      </div>
+      <div class="principle">
+        <div class="principle-num">3.3</div>
+        <div>
+          <div class="principle-name">Жесты<span class="en">Gesture-Aware</span></div>
+          <div class="principle-text">Жесты — полноценный канал управления. Не дополнение, не «фишка», а часть синтаксиса.</div>
+        </div>
+      </div>
+      <div class="principle">
+        <div class="principle-num">3.4</div>
+        <div>
+          <div class="principle-name">Тактильный язык<span class="en">Haptic-Communicative</span></div>
+          <div class="principle-text">Вибрация — язык, а не уведомление. Ритм, паттерн и затухание несут смысл.</div>
+        </div>
+      </div>
+      <div class="principle">
+        <div class="principle-num">3.5</div>
+        <div>
+          <div class="principle-name">Контекст<span class="en">Context-Adaptive</span></div>
+          <div class="principle-text">Система должна понимать где пользователь, что он делает, что он хочет и что было до этого.</div>
+        </div>
+      </div>
+      <div class="principle">
+        <div class="principle-num">3.6</div>
+        <div>
+          <div class="principle-name">UCIL внутри<span class="en">UCIL-Enhanced</span></div>
+          <div class="principle-text">Все приложения используют Binder, ClearScale и ContiMap. Без когнитивного слоя приложение в системе не существует.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 / ЯЗЫК ВЗАИМОДЕЙСТВИЯ -->
+<section class="block" id="language">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-num">06 / Язык взаимодействия</div>
+        <h2 class="section-title">Три канала.<br>Один поток.</h2>
+      </div>
+      <div class="section-aside">Interaction.Language<br>Doc.06</div>
+    </div>
+
+    <div class="lang-grid">
+      <!-- ГОЛОС -->
+      <div class="lang-col">
+        <h3>Голос</h3>
+        <div class="lang-sub">Voice Intent Language</div>
+        <ul class="lang-list">
+          <li>
+            <div class="marker"><svg viewBox="0 0 24 24" fill="none" stroke="#ff7a1a" stroke-width="1.5"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11 a7 7 0 0 0 14 0 M12 18 v3"/></svg></div>
+            <div>
+              <div class="lang-name">Запиши мысль</div>
+              <div class="lang-fn">intent: create_note</div>
+            </div>
+          </li>
+          <li>
+            <div class="marker"><svg viewBox="0 0 24 24" fill="none" stroke="#ff7a1a" stroke-width="1.5"><path d="M3 5 h18 M3 12 h12 M3 19 h18"/></svg></div>
+            <div>
+              <div class="lang-name">Отправь сообщение</div>
+              <div class="lang-fn">intent: send_message</div>
+            </div>
+          </li>
+          <li>
+            <div class="marker"><svg viewBox="0 0 24 24" fill="none" stroke="#ff7a1a" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M3 12 h18 M12 3 a14 14 0 0 1 0 18 a14 14 0 0 1 0 -18"/></svg></div>
+            <div>
+              <div class="lang-name">Переведи</div>
+              <div class="lang-fn">intent: translate</div>
+            </div>
+          </li>
+          <li>
+            <div class="marker"><svg viewBox="0 0 24 24" fill="none" stroke="#ff7a1a" stroke-width="1.5"><circle cx="10" cy="10" r="6"/><path d="M14.5 14.5 L20 20"/></svg></div>
+            <div>
+              <div class="lang-name">Найди</div>
+              <div class="lang-fn">intent: search</div>
+            </div>
+          </li>
+          <li>
+            <div class="marker"><svg viewBox="0 0 24 24" fill="none" stroke="#ff7a1a" stroke-width="1.5"><path d="M5 12 l5 5 L19 7"/></svg></div>
+            <div>
+              <div class="lang-name">Сохрани</div>
+              <div class="lang-fn">intent: save</div>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <!-- ЖЕСТЫ -->
+      <div class="lang-col">
+        <h3>Жесты</h3>
+        <div class="lang-sub">Kinect Motion Language</div>
+        <ul class="lang-list">
+          <li>
+            <div class="marker"><svg viewBox="0 0 24 24" fill="none" stroke="#ff7a1a" stroke-width="1.5"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 8 h6 M9 12 h6 M9 16 h6"/></svg></div>
+            <div>
+              <div class="lang-name">Ладонь вверх</div>
+              <div class="lang-fn">stop · pause</div>
+            </div>
+          </li>
+          <li>
+            <div class="marker"><svg viewBox="0 0 24 24" fill="none" stroke="#ff7a1a" stroke-width="1.5"><circle cx="12" cy="12" r="6"/><path d="M12 6 v6 l4 2"/></svg></div>
+            <div>
+              <div class="lang-name">Сжатие кулака</div>
+              <div class="lang-fn">confirm · подтверждение</div>
+            </div>
+          </li>
+          <li>
+            <div class="marker"><svg viewBox="0 0 24 24" fill="none" stroke="#ff7a1a" stroke-width="1.5"><path d="M3 12 L21 12 M15 6 L21 12 L15 18"/></svg></div>
+            <div>
+              <div class="lang-name">Взмах вправо</div>
+              <div class="lang-fn">next · следующий пункт</div>
+            </div>
+          </li>
+          <li>
+            <div class="marker"><svg viewBox="0 0 24 24" fill="none" stroke="#ff7a1a" stroke-width="1.5"><path d="M3 12 a9 9 0 0 1 18 0 a9 9 0 0 1 -18 0"/></svg></div>
+            <div>
+              <div class="lang-name">Круговое движение</div>
+              <div class="lang-fn">scroll · прокрутка</div>
+            </div>
+          </li>
+          <li>
+            <div class="marker"><svg viewBox="0 0 24 24" fill="none" stroke="#ff7a1a" stroke-width="1.5"><path d="M12 3 L12 21 M5 10 L12 3 L19 10"/></svg></div>
+            <div>
+              <div class="lang-name">Рука вверх</div>
+              <div class="lang-fn">menu · главное меню</div>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <!-- ВИБРАЦИЯ -->
+      <div class="lang-col">
+        <h3>Вибрация</h3>
+        <div class="lang-sub">HSF · Haptic Speech Feedback</div>
+        <ul class="lang-list">
+          <li>
+            <div class="marker"><div class="haptic-wave wave-steady"><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span></div></div>
+            <div>
+              <div class="lang-name">Ровная в такт речи</div>
+              <div class="lang-fn">speech recognized · ok</div>
+            </div>
+          </li>
+          <li>
+            <div class="marker"><div class="haptic-wave wave-glitch"><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span></div></div>
+            <div>
+              <div class="lang-name">Лёгкие сбои</div>
+              <div class="lang-fn">low confidence</div>
+            </div>
+          </li>
+          <li>
+            <div class="marker"><div class="haptic-wave wave-error"><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span></div></div>
+            <div>
+              <div class="lang-name">Рваная вибрация</div>
+              <div class="lang-fn">recognition error</div>
+            </div>
+          </li>
+          <li>
+            <div class="marker"><svg viewBox="0 0 24 24" fill="none" stroke="#ff7a1a" stroke-width="1.5"><path d="M3 12 L21 12" stroke-width="3"/></svg></div>
+            <div>
+              <div class="lang-name">Длинный сигнал</div>
+              <div class="lang-fn">critical error</div>
+            </div>
+          </li>
+          <li>
+            <div class="marker"><svg viewBox="0 0 24 24" fill="none" stroke="#ff7a1a" stroke-width="1.5"><path d="M3 12 L7 12 M9 12 L13 12 M15 12 L19 12" stroke-dasharray="0 0" opacity="0.4"/><path d="M3 12 L7 12" stroke-width="2"/></svg></div>
+            <div>
+              <div class="lang-name">Затухание</div>
+              <div class="lang-fn">pause · ожидание</div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 / АППАРАТНЫЕ ТРЕБОВАНИЯ -->
+<section class="block" id="hardware">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-num">07 / Аппаратные требования</div>
+        <h2 class="section-title">Минимальный<br>набор сенсоров.</h2>
+      </div>
+      <div class="section-aside">Hardware.Spec<br>Doc.07</div>
+    </div>
+
+    <div class="hw-grid">
+      <div class="hw-card">
+        <div class="hw-num">HW.01</div>
+        <div class="hw-name">Микрофонная решётка</div>
+        <div class="hw-desc">Многомикрофонный массив с beamforming и подавлением шума. HoloLens-class.</div>
+      </div>
+      <div class="hw-card">
+        <div class="hw-num">HW.02</div>
+        <div class="hw-name">Kinect-модуль глубины</div>
+        <div class="hw-desc">ToF-сенсор, skeletal tracking, hand pose recognition, пространственное картирование.</div>
+      </div>
+      <div class="hw-card">
+        <div class="hw-num">HW.03</div>
+        <div class="hw-name">Вибромотор</div>
+        <div class="hw-desc">Высокоточный линейный актуатор. Поддержка сложных паттернов. Низкая задержка.</div>
+      </div>
+      <div class="hw-card">
+        <div class="hw-num">HW.04</div>
+        <div class="hw-name">AI-чип</div>
+        <div class="hw-desc">Энергоэффективный SoC с NPU для локального распознавания и DSP для аудио.</div>
+      </div>
+      <div class="hw-card">
+        <div class="hw-num">HW.05</div>
+        <div class="hw-name">IMU</div>
+        <div class="hw-desc">Акселерометр, гироскоп, магнитометр. Ориентация устройства, контекст положения.</div>
+      </div>
+      <div class="hw-card">
+        <div class="hw-num">HW.06</div>
+        <div class="hw-name">Квантовый сопроцессор</div>
+        <div class="hw-desc">Опционально. Ускоряет анализ намерений, фильтрацию шума, предсказание жестов.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 08 / КОМАНДЫ -->
+<section class="block" id="teams">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-num">08 / Структура проекта</div>
+        <h2 class="section-title">Пять направлений.</h2>
+      </div>
+      <div class="section-aside">Project.Teams<br>Doc.08</div>
+    </div>
+
+    <div class="teams">
+      <div class="team">
+        <div class="team-num">01</div>
+        <div class="team-name">Kernel Team</div>
+        <div class="team-desc">Ядро AlmazOS. Маршрутизация и синхронизация модулей.</div>
+      </div>
+      <div class="team">
+        <div class="team-num">02</div>
+        <div class="team-name">UCIL Team</div>
+        <div class="team-desc">Binder, ClearScale, ContiMap. Когнитивный слой.</div>
+      </div>
+      <div class="team">
+        <div class="team-num">03</div>
+        <div class="team-name">Interaction Team</div>
+        <div class="team-desc">Голос, жесты, вибрационный язык.</div>
+      </div>
+      <div class="team">
+        <div class="team-num">04</div>
+        <div class="team-name">Hardware Team</div>
+        <div class="team-desc">Сенсоры, микрофоны, вибромоторы, AI-чип.</div>
+      </div>
+      <div class="team">
+        <div class="team-num">05</div>
+        <div class="team-name">Quantum Team</div>
+        <div class="team-desc">Квантовое ускорение, если используется.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 09 / MVP -->
+<section class="block" id="mvp">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-num">09 / Минимальный рабочий прототип</div>
+        <h2 class="section-title">Что нужно собрать<br>в первую очередь.</h2>
+      </div>
+      <div class="section-aside">Scope.MVP<br>Doc.09</div>
+    </div>
+
+    <div class="mvp-wrap">
+      <div class="mvp-grid">
+        <div>
+          <div class="mvp-title">Шесть модулей,<br>один поток.</div>
+        </div>
+        <ul class="mvp-list">
+          <li>Голосовой ввод</li>
+          <li>Вибрационная обратная связь</li>
+          <li>Базовый набор жестов</li>
+          <li>Binder — связывание смыслов</li>
+          <li>ContiMap — карта контекста</li>
+          <li>Простой Intent API</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 / ЧЕГО НЕ ДЕЛАТЬ -->
+<section class="block" id="donts">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="section-num">10 / Чего не нужно делать</div>
+        <h2 class="section-title">Границы проекта.</h2>
+      </div>
+      <div class="section-aside">Anti.Patterns<br>Doc.10</div>
+    </div>
+
+    <div class="donts">
+      <div class="dont">
+        <div class="dont-x">×</div>
+        <div class="dont-text">Не строить визуальный интерфейс. Экран — опция, не цель.</div>
+      </div>
+      <div class="dont">
+        <div class="dont-x">×</div>
+        <div class="dont-text">Не делать классический смартфон. AlmazOS — другой класс устройств.</div>
+      </div>
+      <div class="dont">
+        <div class="dont-x">×</div>
+        <div class="dont-text">Не копировать Android и iOS. Это путь в сторону, а не вперёд.</div>
+      </div>
+      <div class="dont">
+        <div class="dont-x">×</div>
+        <div class="dont-text">Не перегружать систему функциями. Инструмент должен быть лёгким.</div>
+      </div>
+      <div class="dont">
+        <div class="dont-x">×</div>
+        <div class="dont-text">Не превращать проект в «ещё один ассистент». Этого добра уже хватает.</div>
+      </div>
+      <div class="dont">
+        <div class="dont-x">×</div>
+        <div class="dont-text">Не строить экосистему ради экосистемы. Только то, что работает в потоке.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL -->
+<section class="block final" id="manifest">
+  <div class="container">
+    <div class="section-num">11 / Манифест</div>
+    <div class="final-quote">
+      AlmazOS — это операционная система, основанная на <em>голосе, жестах, вибрации и контексте</em>, с когнитивным ядром UCIL и сенсорной архитектурой Kinect, работающая как <em>единый живой организм</em>.
+    </div>
+
+    <div class="final-attribution">
+      <div>
+        <h4>Автор концепта</h4>
+        <p>Евгений</p>
+      </div>
+      <div>
+        <h4>Статус</h4>
+        <p>Concept · v0.1 · 2026</p>
+      </div>
+      <div>
+        <h4>Лицензия</h4>
+        <p>Открытая концепция · для обсуждения</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container foot-inner">
+    <span>AlmazOS · Voice-First Cognitive Platform</span>
+    <span>Doc.v0.1 · 2026</span>
+  </div>
+</footer>
+
+<script>
+  // Intersection observer for fade-in
+  const fadeEls = document.querySelectorAll('.fade-in');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) e.target.classList.add('visible');
+    });
+  }, { threshold: 0.1 });
+  fadeEls.forEach(el => io.observe(el));
+</script>
+
+</body>
+</html>
